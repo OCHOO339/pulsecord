@@ -39,7 +39,12 @@ app.whenReady().then(async()=>{
    root.setAttribute('data-motion','true');root.setAttribute('data-paused','true');check(getComputedStyle(panel).animationName==='none','Background panels must not animate');root.setAttribute('data-paused','false');
    root.setAttribute('data-paused','true');check(getComputedStyle(pet).animationPlayState==='paused','Companion must pause in the background');root.setAttribute('data-paused','false');
    document.querySelector('.pcs-pet button').click();await wait();
-   check(getComputedStyle(pet).animationName==='pcs-pet-hop','Activating the companion must trigger a reaction');
+   check(getComputedStyle(pet).animationName.includes('pcs-pet-hop'),'Activating the companion must trigger a reaction');
+   check(getComputedStyle(pet).animationIterationCount.includes('infinite'),'Companion must resume breathing after its reaction');
+   document.querySelector('.pcs-pet').setAttribute('data-reacting','false');
+   document.querySelector('.pcs-pet button').focus();
+   check(getComputedStyle(pet).animationIterationCount.includes('infinite'),'Keeping focus on the companion must not freeze its idle animation');
+   document.querySelector('.pcs-pet button').blur();
    PulseCordStudio.open('voice');await wait();
    check(document.querySelector('.pcs-content').textContent.includes('Camille (exemple)'),'Voice members must render');
    const mini=[...document.querySelectorAll('button')].find(button=>button.textContent.includes('Ouvrir la mini-fenêtre'));mini.click();await wait();

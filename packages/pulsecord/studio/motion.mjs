@@ -5,8 +5,8 @@ export const studioMotionCss = `
 .pcs-root .pcs-pet img{transform-origin:50% 88%}
 .pcs-root:not([data-paused=true]) .pcs-pet img{animation:pcs-pet-breathe 2800ms ease-in-out infinite!important}
 .pcs-root[data-motion=true]:not([data-paused=true]) .pcs-pet img{animation:pcs-pet-alive 3200ms ease-in-out infinite!important}
-.pcs-root:not([data-paused=true]) .pcs-pet:hover img,.pcs-root:not([data-paused=true]) .pcs-pet:focus-within img{animation:pcs-pet-greet 650ms ease-out both!important}
-.pcs-root:not([data-paused=true]) .pcs-pet[data-reacting=true] img{animation:pcs-pet-hop 650ms ease-out 2!important}
+.pcs-root:not([data-paused=true]) .pcs-pet:hover img,.pcs-root:not([data-paused=true]) .pcs-pet:focus-within img{animation:pcs-pet-greet 650ms ease-out,pcs-pet-breathe 2800ms ease-in-out 650ms infinite!important}
+.pcs-root:not([data-paused=true]) .pcs-pet[data-reacting=true] img{animation:pcs-pet-hop 650ms ease-out 2,pcs-pet-breathe 2800ms ease-in-out 1300ms infinite!important}
 .pcs-root[data-paused=true] .pcs-pet img{animation-play-state:paused!important}
 @keyframes pcs-pet-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.018,1.028)}}
 @keyframes pcs-pet-alive{0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}50%{transform:translateY(-5px) rotate(2deg) scale(1.035)}}
