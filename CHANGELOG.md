@@ -1,5 +1,7 @@
 # PulseCord
 
+- Saisie fluide : le curseur animé reste actif lorsque « Réduire les animations » est coché et que « Curseur fluide » est activé. Une exception locale permet de le garder lorsqu'il est explicitement demandé malgré la réduction des mouvements du système.
+
 - Windows : conservation de PulseCord lors du redémarrage après une mise à jour de Discord. Le nouveau dossier Discord reçoit le bundle vérifié avant la fermeture de l'ancien client, avec son chargeur et son suivi de mises à jour.
 
 - StatusRotator : après une limitation de Discord, espacement adaptatif des envois pour éviter les changements en rafale et les nouvelles tentatives répétées. L'ordre des phrases et des emojis est conservé.

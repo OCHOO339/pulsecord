@@ -2,11 +2,11 @@
 .pulsecord h1 { font-size: 24px; margin: 0 0 12px; color: #fafafa; }
 .pc-community-badge{display:inline-flex;vertical-align:middle;align-items:center;gap:4px;padding:1px 5px;border-radius:4px;background:#33290f;color:#ffdc72;font:600 10px/16px var(--font-primary,system-ui);white-space:nowrap}.pc-community-badge img{display:block;object-fit:contain;flex:none}.pc-community-dev{background:#f8c332;color:#211a08}.pc-community-dev img{filter:brightness(.15)}.pc-community-compact{padding:2px;width:18px;height:18px;justify-content:center}
 [data-pc-smooth-caret]{caret-color:transparent!important}
-html[data-pc-reduce-motion] *{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}
+html[data-pc-reduce-motion] :not(.pc-smooth-caret,.pc-smooth-caret *){animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}
 .pc-smooth-caret{position:fixed;top:0;left:0;width:2px;z-index:1000;pointer-events:none;contain:strict;transition:transform 90ms cubic-bezier(.16,1,.3,1)}
 .pc-smooth-caret>span{display:block;width:100%;height:100%;border-radius:1px;background:#f8c332;animation:pc-caret-blink 1.1s steps(1,end) infinite}
 @keyframes pc-caret-blink{0%,60%{opacity:1}61%,100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){[data-pc-smooth-caret]{caret-color:auto!important}.pc-smooth-caret{display:none}}
+@media(prefers-reduced-motion:reduce){[data-pc-smooth-caret]{caret-color:auto!important}body:has(.pc-smooth-caret[data-pc-explicit-motion]) [data-pc-smooth-caret]{caret-color:transparent!important}.pc-smooth-caret:not([data-pc-explicit-motion]){display:none}}
 .pc-settings-banner{max-width:900px;margin:0 0 20px;background:#0d0c09;border-radius:8px;overflow:hidden}.pc-settings-banner img{display:block;width:100%;height:auto;max-height:180px;object-fit:contain}.pc-backup-status{overflow-wrap:anywhere}html[data-pc-background] #app-mount *{animation-play-state:paused!important;transition-duration:0s!important}
 .pulsecord h2 { font-size: 18px; margin-top: 28px; }
 .pulsecord p { margin: 12px 0 20px; color: #bdbdbd; }

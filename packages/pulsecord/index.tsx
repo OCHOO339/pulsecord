@@ -29,6 +29,7 @@ export function PulseCordIcon({ width = 20, height = 20 }: IconProps) {
 const settings = definePluginSettings({
     reduceMotion: { type: OptionType.BOOLEAN, description: "Disable costly animations", default: false, onChange: apply },
     smoothTyping: { type: OptionType.BOOLEAN, description: "Curseur fluide pendant la saisie des messages", default: true, onChange: apply },
+    smoothTypingOverrideReducedMotion: { type: OptionType.BOOLEAN, description: "Garder le curseur fluide même si le système réduit les mouvements", default: false, hidden: true, onChange: apply },
     clearCacheOnStartup: { type: OptionType.BOOLEAN, description: "Vérifier le cache web une fois par semaine et le nettoyer au-delà de 256 Mo", default: true },
     backgroundEconomy: { type: OptionType.BOOLEAN, description: "Mettre les animations en pause lorsque Discord est masqué ou sans le focus", default: true, onChange: apply },
     startupAnimation: { type: OptionType.BOOLEAN, description: "Show the PulseCord logo when Discord opens", default: true, onChange: apply },
@@ -38,7 +39,7 @@ const settings = definePluginSettings({
 let appearance: HTMLStyleElement | undefined;
 function apply() {
     setBackgroundEconomy(settings.store.backgroundEconomy);
-    setSmoothTyping(settings.store.smoothTyping && !settings.store.reduceMotion);
+    setSmoothTyping(settings.store.smoothTyping, settings.store.smoothTypingOverrideReducedMotion);
     if (settings.store.reduceMotion || !settings.store.startupAnimation) stopStartup();
     if (!appearance) return;
     document.documentElement.toggleAttribute("data-pc-reduce-motion", settings.store.reduceMotion);

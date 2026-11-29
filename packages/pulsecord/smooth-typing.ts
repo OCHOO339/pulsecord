@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 let stop: (() => void) | undefined;
+let overrideSystemMotion = false;
 
 /** Animate caret geometry only; leave Discord's editor, input events and text untouched. */
-export function setSmoothTyping(enabled: boolean) {
+export function setSmoothTyping(enabled: boolean, overrideReducedMotion = false) {
+    if (overrideSystemMotion !== overrideReducedMotion) { stop?.(); stop = undefined; }
+    overrideSystemMotion = overrideReducedMotion;
     if (!enabled) { stop?.(); stop = undefined; return; }
     if (stop) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -22,7 +25,7 @@ export function setSmoothTyping(enabled: boolean) {
     }
     function update() {
         frame = undefined;
-        if (document.hidden || !focused || composing || reduced.matches) return hide();
+        if (document.hidden || !focused || composing || (reduced.matches && !overrideSystemMotion)) return hide();
         const selection = document.getSelection();
         if (!selection?.isCollapsed || selection.rangeCount !== 1) return hide();
         const range = selection.getRangeAt(0);
@@ -42,6 +45,7 @@ export function setSmoothTyping(enabled: boolean) {
         if (changedEditor) { hide(); editor = next; }
         if (!caret) {
             caret = document.createElement("div"); caret.className = "pc-smooth-caret";
+            caret.toggleAttribute("data-pc-explicit-motion", overrideSystemMotion);
             caret.setAttribute("aria-hidden", "true"); caret.append(document.createElement("span"));
             document.body.append(caret);
         }
@@ -62,7 +66,7 @@ export function setSmoothTyping(enabled: boolean) {
         if (event?.type === "scroll" && event.target instanceof Element && !event.target.contains(active)) return;
         if (event?.type === "scroll" || event?.type === "resize" || event?.type === "pointerdown") snapNext = true;
         if (event?.type === "input") resetBlink = true;
-        if (document.hidden || !focused || composing || reduced.matches) { hide(); return; }
+        if (document.hidden || !focused || composing || (reduced.matches && !overrideSystemMotion)) { hide(); return; }
         if (frame === undefined) frame = requestAnimationFrame(update);
     }
     function compositionStart() { composing = true; hide(); }

@@ -19,9 +19,11 @@ app.whenReady().then(async () => {
             .hint{font-size:12px;color:#aaaabc;margin-top:10px}input{margin-top:12px}
             </style></head><body><main><header># discussion</header><article><div class="author">PulseCord</div><p>Une saisie plus fluide, au rythme de tes messages.</p></article>
             <div class="channelTextArea_fixture"><div role="textbox" aria-label="Message" contenteditable="true" data-slate-editor="true">Salut, on se rejoint ce soir ?</div></div><div class="hint">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</div></main></body></html>`));
+        window.webContents.debugger.attach('1.3');
+        await window.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
         const result = await window.webContents.executeJavaScript(`(async()=>{
             const module={exports:{}};new Function('module',${JSON.stringify(code)})(module);
-            const {setSmoothTyping}=module.exports;
+            const {setSmoothTyping}=module.exports;window.setSmoothTypingFixture=setSmoothTyping;
             const frames=async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);};
             const editor=document.querySelector('[contenteditable]');
             const original=editor.innerHTML;
@@ -34,6 +36,13 @@ app.whenReady().then(async () => {
             check(getComputedStyle(caret).pointerEvents==='none','Caret must not intercept clicks');
             const first=caret.style.transform;at(6);await frames();
             check(caret.style.transform!==first && caret.style.transitionDuration==='90ms','Typing position must transition');
+            document.documentElement.setAttribute('data-pc-reduce-motion','');
+            at(7);await frames();
+            check(getComputedStyle(caret).transitionDuration==='0.09s','Performance mode must preserve the explicitly enabled smooth caret');
+            check(getComputedStyle(caret.firstElementChild).animationDuration==='1.1s','Performance mode must preserve the caret blink');
+            const motionProbe=document.createElement('div');motionProbe.style.transition='opacity 1s';document.body.append(motionProbe);
+            check(getComputedStyle(motionProbe).transitionDuration==='0s','Performance mode must still disable other transitions');motionProbe.remove();
+            document.documentElement.removeAttribute('data-pc-reduce-motion');
             const range=document.createRange();range.setStart(editor.firstChild,0);range.setEnd(editor.firstChild,5);document.getSelection().removeAllRanges();document.getSelection().addRange(range);document.dispatchEvent(new Event('selectionchange'));await frames();
             check(!document.querySelector('.pc-smooth-caret')&&!editor.hasAttribute('data-pc-smooth-caret'),'Text selection must use native rendering');
             at(8);await frames();editor.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
@@ -68,12 +77,13 @@ app.whenReady().then(async () => {
         if(!result.zoom)throw Error('Caret must track geometry at 125% zoom');
         await window.webContents.executeJavaScript(`window.previewSmoothTyping();`);
         // Reduced-motion switches are exercised through Chromium's actual media emulation.
-        window.webContents.debugger.attach('1.3');
         await window.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
         await new Promise(resolve=>setTimeout(resolve,100));
         result.reducedMotion=await window.webContents.executeJavaScript(`!document.querySelector('.pc-smooth-caret')&&!document.querySelector('[data-pc-smooth-caret]')`);
-        window.webContents.debugger.detach();
         if(!result.reducedMotion)throw Error('Reduced motion must preserve native caret');
+        result.explicitOverride=await window.webContents.executeJavaScript(`(async()=>{window.setSmoothTypingFixture(true,true);await window.previewSmoothTyping();const caret=document.querySelector('.pc-smooth-caret');const enabled=!!caret&&getComputedStyle(caret).display!=='none'&&getComputedStyle(document.querySelector('[data-pc-smooth-caret]')).caretColor==='rgba(0, 0, 0, 0)';window.setSmoothTypingFixture(true,false);await new Promise(requestAnimationFrame);return enabled&&!document.querySelector('.pc-smooth-caret');})()`);
+        if(!result.explicitOverride)throw Error('The explicit caret-only override must work and be reversible');
+        window.webContents.debugger.detach();
         await fs.writeFile('dist/qa/smooth-typing.json',JSON.stringify(result,null,2));
         console.log(JSON.stringify(result));app.exit(0);
     }catch(error){console.error(error);app.exit(1);}
