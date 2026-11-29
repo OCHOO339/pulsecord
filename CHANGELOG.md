@@ -1,5 +1,8 @@
 # PulseCord
 
+- Studio PulseCord : mini-fenêtre vocale toujours au premier plan, participants et couleurs personnalisées, soundboard Discord avec favoris et raccourcis, sons locaux, effets de messages et réactions, lecteur musical local avec pochettes et paroles LRC, cartes de profil publiées volontairement et compagnon animé local.
+- Chargement du Studio à chaud sans fermer Discord ; fichiers audio conservés localement et animations suspendues hors focus.
+
 - Saisie fluide : le curseur animé reste actif lorsque « Réduire les animations » est coché et que « Curseur fluide » est activé. Une exception locale permet de le garder lorsqu'il est explicitement demandé malgré la réduction des mouvements du système.
 
 - Windows : conservation de PulseCord lors du redémarrage après une mise à jour de Discord. Le nouveau dossier Discord reçoit le bundle vérifié avant la fermeture de l'ancien client, avec son chargeur et son suivi de mises à jour.

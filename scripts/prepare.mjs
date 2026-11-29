@@ -136,6 +136,7 @@ writeFileSync(base + 'src/userplugins/iosEmojis/font.ts', `export const fontUrl 
 rmSync(base + 'src/userplugins/bioRotator/index.ts', { force: true });
 if (existsSync(base + 'src/userplugins/bioRotator')) rmdirSync(base + 'src/userplugins/bioRotator');
 cpSync('packages/statusrotator', base + 'src/userplugins/statusRotator', { recursive: true });
+cpSync('packages/orbquests', base + 'src/userplugins/pulsecordQuests', { recursive: true });
 cpSync('packages/voicekeeper', base + 'src/plugins/bypassvoc', { recursive: true });
 prepareCustomPluginLocalization(base);
 cpSync('packages/pulsecord/nativeBrand.ts', base + 'src/main/pulsecordBrand.ts');
@@ -155,6 +156,7 @@ if (discoveryStart < 0) throw Error('Missing installer discovery boundary');
 writeFileSync(base + 'src/main/pulsecordUpdateCore.mjs', installerCore.slice(0, discoveryStart) + '\n');
 cpSync('packages/updates/protocol.mjs', base + 'src/main/pulsecordUpdateProtocol.mjs');
 const logo = `data:image/png;base64,${readFileSync('assets/pulsecord-avatar.png').toString('base64')}`;
+writeFileSync(base + 'src/userplugins/pulsecord/studio/assets.ts', `export const companionImage = "data:image/png;base64,${readFileSync('assets/studio/companion.png').toString('base64')}";\n`);
 const splashLogo = `data:image/png;base64,${readFileSync('assets/pulsecord-splash.png').toString('base64')}`;
 const inboxBackground = `data:image/jpeg;base64,${readFileSync('assets/pulsecord-inbox-background.jpg').toString('base64')}`;
 writeFileSync(base + 'src/userplugins/pulsecord/inbox-background.ts', `export const inboxBackground = ${JSON.stringify(inboxBackground)};\n`);

@@ -34,6 +34,7 @@ app.whenReady().then(async () => {
                 '@pulsecord/localization': { PluginText: ({text}) => document.createTextNode(text), translateUi: text => text },
                 './style.css': {}, './brand': brand, './startup': startup, './branding': branding,
                 './smooth-typing': { setSmoothTyping: () => {} },
+                './studio/runtime': {startStudio:async()=>{},stopStudio:()=>{},StudioSettings:()=>null},
                 '@api/DataStore': {get:async()=>({format:1,checkedAt:Date.now(),users:['669936721730863105']}),set:async()=>{}},
                 '@api/Badges': {addProfileBadge:()=>{},removeProfileBadge:()=>{}},
                 '@api/MessageDecorations': {addMessageDecoration:()=>{},removeMessageDecoration:()=>{}},

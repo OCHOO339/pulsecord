@@ -21,6 +21,7 @@ import { setBackgroundEconomy } from "./performance";
 import { setSmoothTyping } from "./smooth-typing";
 import { CommunityTab, startCommunityBadges, stopCommunityBadges } from "./community";
 import { startCommunityRegistry } from "./community-store";
+import { startStudio, stopStudio, StudioSettings } from "./studio/runtime";
 
 export function PulseCordIcon({ width = 20, height = 20 }: IconProps) {
     return <img src={brand.logo} width={width} height={height} alt="" />;
@@ -68,6 +69,7 @@ const Performance = ErrorBoundary.wrap(() => {
 }, { noop: false });
 const About = ErrorBoundary.wrap(() => <section className="pulsecord"><h1>About {brand.name}</h1><p>Independent Discord modification. Not affiliated with Discord, Equicord or Vencord.</p><p>Based on Equicord and Vencord, © their contributors and Vendicated, GPL-3.0-or-later. Installer archive format derived from Vencord Installer, GPL-3.0. PulseCord modifications © PulseCord contributors.</p><p>Plugins run with renderer privileges and are not isolated from Discord. Install only reviewed source. PulseCord collects no Discord tokens or messages. Automatic badges share your Discord ID with the public PulseCord registry; sharing can be disabled in Community settings.</p></section>, { noop: false });
 const entries = [
+    { key: "pulsecord_studio", title: "Studio", Component: StudioSettings },
     { key: "pulsecord_community", title: "Communauté", Component: CommunityTab },
     { key: "pulsecord_quickcss", title: "QuickCSS", Component: QuickCSS },
     { key: "pulsecord_performance", title: "Performance", Component: Performance },
@@ -91,6 +93,6 @@ export default definePlugin({
     wrapDmSectionHeight,
     renderOfficialDm: () => <OfficialDmRow />,
     flux: { CHANNEL_SELECT: handleInboxNavigation, GUILD_SELECT: handleInboxNavigation, CONNECTION_OPEN: () => { void startCommunityRegistry(); } },
-    start() { SettingsPlugin.customEntries.push(...entries); appearance = document.createElement("style"); document.head.append(appearance); apply(); brandFavicons(brand.logo); showStartup(brand.splashLogo, settings.store.startupAnimation && !settings.store.reduceMotion); startOfficialInbox(); startHomeNavigation(); startCommunityBadges(); startUpdates(id => { if (!settings.store.updateNotifications || settings.store.lastNotifiedUpdate === id) return false; settings.store.lastNotifiedUpdate = id; return true; }, next => { if (next.nextBuild) addInboxUpdate(next.nextBuild, next.changelog); }, openOfficialInbox); },
-    stop() { stopCommunityBadges(); document.documentElement.removeAttribute("data-pc-reduce-motion"); setSmoothTyping(false); setBackgroundEconomy(false); stopHomeNavigation(); stopOfficialInbox(); stopUpdates(); stopStartup(); restoreBrandFavicons(); for (const entry of entries) { const i = SettingsPlugin.customEntries.indexOf(entry); if (i >= 0) SettingsPlugin.customEntries.splice(i, 1); } appearance?.remove(); appearance = undefined; }
+    start() { SettingsPlugin.customEntries.push(...entries); appearance = document.createElement("style"); document.head.append(appearance); apply(); brandFavicons(brand.logo); showStartup(brand.splashLogo, settings.store.startupAnimation && !settings.store.reduceMotion); startOfficialInbox(); startHomeNavigation(); startCommunityBadges(); startUpdates(id => { if (!settings.store.updateNotifications || settings.store.lastNotifiedUpdate === id) return false; settings.store.lastNotifiedUpdate = id; return true; }, next => { if (next.nextBuild) addInboxUpdate(next.nextBuild, next.changelog); }, openOfficialInbox); void startStudio().catch(error => console.error("[PulseCord Studio]", error)); },
+    stop() { stopStudio(); stopCommunityBadges(); document.documentElement.removeAttribute("data-pc-reduce-motion"); setSmoothTyping(false); setBackgroundEconomy(false); stopHomeNavigation(); stopOfficialInbox(); stopUpdates(); stopStartup(); restoreBrandFavicons(); for (const entry of entries) { const i = SettingsPlugin.customEntries.indexOf(entry); if (i >= 0) SettingsPlugin.customEntries.splice(i, 1); } appearance?.remove(); appearance = undefined; }
 });

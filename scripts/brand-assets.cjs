@@ -24,6 +24,21 @@ app.whenReady().then(async () => {
         await fs.writeFile('build/icon.png', image.resize({ width: 512, height: 512, quality: 'best' }).toPNG());
         await fs.writeFile('assets/pulsecord-avatar.png', image.resize({ width: 64, height: 64, quality: 'best' }).toPNG());
         await fs.writeFile('assets/pulsecord-splash.png', image.resize({ width: 256, height: 256, quality: 'best' }).toPNG());
+        const companionSource = await fs.readFile('assets/studio/companion-source.png');
+        const companion = nativeImage.createFromBuffer(companionSource);
+        if (!companion.isEmpty()) {
+            const resized = companion.resize({ width: 192, height: 192, quality: 'best' }).toPNG();
+            // NativeImage strips text metadata. Preserve the generated asset's
+            // embedded provenance without changing the image's transparent pixels.
+            const metadata = []; let end = resized.length - 12;
+            for (let at = 8; at + 12 <= companionSource.length;) {
+                const length = companionSource.readUInt32BE(at), type = companionSource.toString('ascii', at + 4, at + 8);
+                if (at + length + 12 > companionSource.length) throw Error('Invalid companion PNG');
+                if (['tEXt', 'iTXt', 'zTXt'].includes(type)) metadata.push(companionSource.subarray(at, at + length + 12));
+                at += length + 12;
+            }
+            await fs.writeFile('assets/studio/companion.png', Buffer.concat([resized.subarray(0, end), ...metadata, resized.subarray(end)]));
+        }
         const banner = nativeImage.createFromPath(path.resolve('assets/pulsecord-inbox-banner.png'));
         if (banner.isEmpty()) throw Error('PulseCord inbox banner could not be loaded');
         await fs.writeFile('assets/pulsecord-inbox-background.jpg', banner.resize({ width: Math.min(1440, banner.getSize().width), quality: 'good' }).toJPEG(80));

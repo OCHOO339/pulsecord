@@ -1,0 +1,9 @@
+Generated using the built-in imagegen tool for the PulseCord Studio companion.
+
+Create one polished 2D desktop companion mascot asset for PulseCord, a black and golden-yellow chat client. A tiny friendly golden lightning fox, sitting upright in three-quarter front view, round dark expressive eyes, pointed ears, one lightning-shaped tail, compact silhouette easy to read at 72 pixels. Amber yellow #f8c332, warm cream face, dark charcoal outlines, restrained soft shading, high-end clean game UI mascot illustration. Full body centered with generous transparent padding, no scenery, no ground shadow outside the character, no text, no letters, no logos, no watermark. Single isolated character, not a sprite sheet. True transparent alpha background.
+
+Cleanup edit, also generated with the built-in imagegen tool:
+
+Edit this existing golden fox mascot. Preserve the fox exactly: same full-body pose, face, golden amber colors, lightning tail and clean outlines. Remove ALL background, the gray rectangular haze, white mist, drop shadows and every background artifact around and between the fox's ears, body and tail. Output ONLY the character silhouette on perfectly transparent alpha. Pixels outside the actual fox silhouette must be completely transparent, not a checkerboard pattern and not a semitransparent gray cloud. No other changes, no added elements, no text. This is a clean cutout asset for a dark desktop UI.
+
+The selected image is companion-source.png; brand-assets.cjs creates companion.png at 192px while preserving transparency and the embedded prompt. Original imagegen outputs are retained in the generator's output directory.

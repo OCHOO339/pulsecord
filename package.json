@@ -1,7 +1,7 @@
 {
   "name": "pulsecord-workspace",
   "private": true,
-  "version": "0.4.8",
+  "version": "0.5.0",
   "description": "PulseCord local Discord mod installer",
   "author": "PulseCord contributors",
   "license": "GPL-3.0-only",
@@ -19,6 +19,8 @@
   },
   "devDependencies": {
     "electron": "41.2.1",
-    "electron-builder": "26.0.12"
+    "electron-builder": "26.0.12",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
