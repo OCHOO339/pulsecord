@@ -16,22 +16,35 @@ app.whenReady().then(async()=>{
   await win.webContents.executeJavaScript('document.fonts.ready.then(()=>true)');
   await win.webContents.executeJavaScript(bridge.outputFiles[0].text);
   await win.webContents.executeJavaScript(await fs.readFile('dist/studio/studio-fixture.js','utf8'));
+  const capture=async()=>{
+   // Hidden QA windows may defer animation frames; capture the settled layout.
+   await win.webContents.executeJavaScript(`document.getAnimations().filter(animation=>animation.effect?.getComputedTiming().iterations!==Infinity).forEach(animation=>animation.finish())`);
+   await new Promise(resolve=>setTimeout(resolve,100));
+   return(await win.webContents.capturePage()).toPNG();
+  };
   const result=await win.webContents.executeJavaScript(`(async()=>{
+   Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>true});
    const {startStudio}=__PulseCordStudioModule;await startStudio({open:true,respectReducedMotion:false});
-   const wait=()=>new Promise(resolve=>setTimeout(resolve,100));await wait();
+   const wait=()=>new Promise(resolve=>setTimeout(resolve,260));await wait();
    const check=(value,message)=>{if(!value)throw Error(message);};
    check(document.querySelectorAll('#pulsecord-studio-root').length===1,'One Studio root is required');
+   check(!document.querySelector('.pcs-launcher'),'Floating Studio button must be removed');
+   const root=document.querySelector('.pcs-root'),panel=document.querySelector('.pcs-drawer');
+   check(getComputedStyle(panel).animationName==='pcs-drawer-reveal','Panel opening must animate');
+   check(getComputedStyle(document.querySelector('.pcs-content')).animationName==='pcs-tab-reveal','Tab content must animate');
+   root.setAttribute('data-motion','false');check(getComputedStyle(panel).animationName==='pcs-drawer-fade','Reduced motion must keep a gentle fade');
+   root.setAttribute('data-motion','true');root.setAttribute('data-paused','true');check(getComputedStyle(panel).animationName==='none','Background panels must not animate');root.setAttribute('data-paused','false');
    check(document.querySelector('.pcs-content').textContent.includes('Camille (exemple)'),'Voice members must render');
    const mini=[...document.querySelectorAll('button')].find(button=>button.textContent.includes('Ouvrir la mini-fenêtre'));mini.click();await wait();
    check(__studioTest.calls.some(call=>call.type==='alwaysOnTop'&&call.value),'Mini voice must request always-on-top');
    check(document.querySelector('#studio-mini-fixture')?.textContent.includes('Alex (exemple)'),'Mini voice must render participants');
    __studioFixture['@webpack/common'].PopoutActions.close();await wait();
-   window.__studioQa={wait,check};return{root:true,voice:true,mini:true};
+   window.__studioQa={wait,check};return{root:true,voice:true,mini:true,noFloatingButton:true,panelMotion:true,reducedMotion:true,pausedMotion:true};
   })()`);
-  await fs.writeFile('dist/qa/studio-voice.png',(await win.webContents.capturePage()).toPNG());
+  await fs.writeFile('dist/qa/studio-voice.png',await capture());
   for(const tab of ['sounds','music','profile','pet']){
    await win.webContents.executeJavaScript(`PulseCordStudio.open(${JSON.stringify(tab)});__studioQa.wait()`);
-   await fs.writeFile(`dist/qa/studio-${tab}.png`,(await win.webContents.capturePage()).toPNG());
+   await fs.writeFile(`dist/qa/studio-${tab}.png`,await capture());
   }
   const media=await win.webContents.executeJavaScript(`(async()=>{
    const {wait,check}=__studioQa;PulseCordStudio.open('music');await wait();
@@ -52,7 +65,7 @@ app.whenReady().then(async()=>{
    focused=false;emit('623456789012345678');append('623456789012345678');await wait();check(animations===1,'Background messages must not animate');Element.prototype.animate=native;delete document.hasFocus;
    return{localMusic:true,cover:true,lyrics:true,newMessagesOnly:true,backgroundPause:true};
   })()`);
-  await fs.writeFile('dist/qa/studio-music-loaded.png',(await win.webContents.capturePage()).toPNG());
+  await fs.writeFile('dist/qa/studio-music-loaded.png',await capture());
   const extra=await win.webContents.executeJavaScript(`(async()=>{
    const {wait,check}=__studioQa;
    PulseCordStudio.open('sounds');await wait();
@@ -71,8 +84,8 @@ app.whenReady().then(async()=>{
    check(__studioTest.listenerCount()===0&&__studioTest.badges.size===0,'Stop must remove listeners and badges');
    return{favorites:true,shortcut:true,sharedCard:true,noImplicitPublication:true,hotLoad:true,cleanup:true};
   })()`);
-  await win.webContents.executeJavaScript(`__PulseCordStudioModule.startStudio({open:true}).then(()=>true)`);win.setSize(480,700);await new Promise(resolve=>setTimeout(resolve,150));
-  await fs.writeFile('dist/qa/studio-compact.png',(await win.webContents.capturePage()).toPNG());
+  await win.webContents.executeJavaScript(`__PulseCordStudioModule.startStudio({open:true}).then(()=>true)`);win.setSize(480,700);await new Promise(resolve=>setTimeout(resolve,260));
+  await fs.writeFile('dist/qa/studio-compact.png',await capture());
   result.compact=await win.webContents.executeJavaScript('document.documentElement.scrollWidth<=innerWidth');if(!result.compact)throw Error('Compact layout overflows');
   Object.assign(result,media,extra);await fs.writeFile('dist/qa/studio-ui.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));app.exit(0);
  }catch(error){console.error(error);app.exit(1);}

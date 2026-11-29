@@ -1,6 +1,6 @@
 # Studio PulseCord
 
-Le bouton Studio ouvre un panneau latéral sans remplacer le chat. `Ctrl + Alt + Maj + P` ouvre ou ferme ce panneau.
+Le Studio ouvre un panneau latéral sans remplacer le chat. Le bouton flottant a été retiré : clique sur la mascotte, utilise les paramètres PulseCord → Studio ou `Ctrl + Alt + Maj + P` pour ouvrir et fermer le panneau.
 
 - Vocal : participants en direct, couleur par personne, halo pendant la prise de parole et mini-fenêtre Discord toujours au premier plan. Les jeux en plein écran exclusif peuvent masquer toute fenêtre flottante ; le mode fenêtré sans bordure permet de la garder visible.
 - Sons : favoris du soundboard Discord et raccourcis `Ctrl + Alt + Maj + 1` à `8`. Les permissions natives de Discord restent requises. Les sons importés sont réservés à l'écoute sur cet appareil et ne sont pas injectés au microphone.

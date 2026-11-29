@@ -70,7 +70,6 @@ function StudioApp() {
     const motion = !config.respectReducedMotion || !matchMedia("(prefers-reduced-motion: reduce)").matches;
     return <div className="pcs-root" data-motion={motion} data-paused={current.paused}>
         <Companion reaction={current.reaction} paused={current.paused} />
-        <button className="pcs-launcher" aria-expanded={current.open} aria-controls="pulsecord-studio-drawer" title="Studio PulseCord · Ctrl + Alt + Maj + P" onClick={() => current.open ? closeStudio() : openStudio()}><img src={brand.logo} alt="" />Studio</button>
         {current.open && <aside ref={drawer} className="pcs-drawer" id="pulsecord-studio-drawer" aria-label="Studio PulseCord">
             <header className="pcs-drawer-header"><img src={brand.logo} alt="" /><h1 tabIndex={-1}>Studio PulseCord</h1><button className="pcs-icon-button" aria-label="Fermer le Studio" onClick={closeStudio}><Icon name="close" /></button></header>
             <Navigation tab={current.tab} /><main className="pcs-content" role="tabpanel" aria-label={tabs.find(tab => tab.id === current.tab)?.label} key={`${current.tab}:${current.userId ?? ""}`}><Content tab={current.tab} userId={current.userId} /></main>

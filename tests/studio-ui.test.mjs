@@ -8,5 +8,5 @@ test('Studio panels, shared cards, favorites, mini voice and hot reload work wit
  const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
  await execute(process.execPath,['scripts/build-studio-live.mjs','--fixture'],{env,windowsHide:true,timeout:20000});
  const {stdout}=await execute(require('electron'),['tests/studio-ui.cjs'],{env,windowsHide:true,timeout:40000,maxBuffer:1024*1024});
- const result=JSON.parse(stdout.trim());for(const key of ['root','voice','mini','compact','favorites','shortcut','sharedCard','noImplicitPublication','hotLoad','cleanup','localMusic','cover','lyrics','newMessagesOnly','backgroundPause'])assert.equal(result[key],true,key);
+ const result=JSON.parse(stdout.trim());for(const key of ['root','voice','mini','compact','favorites','shortcut','sharedCard','noImplicitPublication','hotLoad','cleanup','localMusic','cover','lyrics','newMessagesOnly','backgroundPause','noFloatingButton','panelMotion','reducedMotion','pausedMotion'])assert.equal(result[key],true,key);
 });
