@@ -142,6 +142,11 @@ cpSync('packages/pulsecord/nativeBrand.ts', base + 'src/main/pulsecordBrand.ts')
 cpSync('packages/pulsecord/startup-cache.ts', base + 'src/main/pulsecordStartupCache.ts');
 cpSync('packages/backup/core.mjs', base + 'src/main/pulsecordBackupCore.mjs');
 cpSync('packages/installer/launcher-state.cjs', base + 'src/main/pulsecordLauncherState.cjs');
+cpSync('packages/installer/host-retention.cjs', base + 'src/main/pulsecordHostRetention.cjs');
+patch('src/main/index.ts', [
+    ['import { app, net, protocol } from "electron";', 'import { app, net, protocol } from "electron";\nimport { installHostRetention } from "./pulsecordHostRetention.cjs";\nimport * as pulsecordCore from "./pulsecordUpdateCore.mjs";'],
+    ['if (!IS_VANILLA && !IS_EXTENSION) {', 'if (!IS_VANILLA && !IS_EXTENSION) {\n    installHostRetention({ app, core: pulsecordCore, resources: process.resourcesPath });']
+]);
 // The running updater needs installation integrity/activation, not installer
 // discovery or Flatpak host commands. Keep those out of the client bundle.
 const installerCore = readFileSync('packages/installer/core.mjs', 'utf8');
