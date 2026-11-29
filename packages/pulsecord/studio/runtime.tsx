@@ -58,9 +58,9 @@ function Companion({ reaction, paused }: { reaction: number; paused: boolean }) 
     return <div className="pcs-pet" data-reacting={reacting} style={{ right: Math.max(0, Math.min(innerWidth - 82, position.right)), bottom: Math.max(0, Math.min(innerHeight - 88, position.bottom)) }}
         onPointerDown={event => { if (event.button !== 0) return; drag.current = { x: event.clientX, y: event.clientY, right: position.right, bottom: position.bottom, moved: false }; event.currentTarget.setPointerCapture(event.pointerId); }}
         onPointerMove={event => { const start = drag.current; if (!start) return; const dx = event.clientX - start.x, dy = event.clientY - start.y; if (Math.abs(dx) + Math.abs(dy) > 5) start.moved = true; if (start.moved) setPosition({ right: Math.max(0, Math.min(innerWidth - 82, start.right - dx)), bottom: Math.max(0, Math.min(innerHeight - 88, start.bottom - dy)) }); }}
-        onPointerUp={event => { const start = drag.current; if (!start) return; drag.current = undefined; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); if (start.moved) run(() => updateConfig({ petPosition: position })); else openStudio("pet"); }}
+        onPointerUp={event => { const start = drag.current; if (!start) return; drag.current = undefined; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); if (start.moved) run(() => updateConfig({ petPosition: position })); else { reactPet(); openStudio("pet"); } }}
         onPointerCancel={() => { drag.current = undefined; }}>
-        <button aria-label="Compagnon PulseCord : ouvrir le Studio" title="Fais-moi glisser pour me déplacer" onClick={event => { if (event.detail === 0) openStudio("pet"); }}><img src={companionImage || brand.logo} alt="" draggable={false} /></button>{reacting && <span aria-hidden="true" />}
+        <button aria-label="Compagnon PulseCord : ouvrir le Studio" title="Fais-moi glisser pour me déplacer" onClick={event => { if (event.detail === 0) { reactPet(); openStudio("pet"); } }}><img src={companionImage || brand.logo} alt="" draggable={false} /></button>{reacting && <span aria-hidden="true" />}
     </div>;
 }
 function StudioApp() {

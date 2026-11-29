@@ -1,5 +1,7 @@
 # PulseCord
 
+- Compagnon : respiration légère même en mouvements réduits, balancement au repos, salut au survol et rebond à l'activation. Les animations restent suspendues quand Discord est en arrière-plan.
+
 - Studio : suppression du bouton flottant, ouverture animée du panneau, transitions entre onglets et retours visuels sur les boutons. La mascotte, le raccourci clavier et l'entrée des paramètres restent disponibles ; les mouvements réduits utilisent un fondu léger.
 
 - Studio PulseCord : mini-fenêtre vocale toujours au premier plan, participants et couleurs personnalisées, soundboard Discord avec favoris et raccourcis, sons locaux, effets de messages et réactions, lecteur musical local avec pochettes et paroles LRC, cartes de profil publiées volontairement et compagnon animé local.

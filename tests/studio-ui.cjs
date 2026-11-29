@@ -30,10 +30,17 @@ app.whenReady().then(async()=>{
    check(document.querySelectorAll('#pulsecord-studio-root').length===1,'One Studio root is required');
    check(!document.querySelector('.pcs-launcher'),'Floating Studio button must be removed');
    const root=document.querySelector('.pcs-root'),panel=document.querySelector('.pcs-drawer');
+   const pet=document.querySelector('.pcs-pet img');
+   check(getComputedStyle(pet).animationName==='pcs-pet-alive','Companion must animate at rest');
    check(getComputedStyle(panel).animationName==='pcs-drawer-reveal','Panel opening must animate');
    check(getComputedStyle(document.querySelector('.pcs-content')).animationName==='pcs-tab-reveal','Tab content must animate');
    root.setAttribute('data-motion','false');check(getComputedStyle(panel).animationName==='pcs-drawer-fade','Reduced motion must keep a gentle fade');
+   check(getComputedStyle(pet).animationName==='pcs-pet-breathe','Reduced motion must keep gentle companion breathing');
    root.setAttribute('data-motion','true');root.setAttribute('data-paused','true');check(getComputedStyle(panel).animationName==='none','Background panels must not animate');root.setAttribute('data-paused','false');
+   root.setAttribute('data-paused','true');check(getComputedStyle(pet).animationPlayState==='paused','Companion must pause in the background');root.setAttribute('data-paused','false');
+   document.querySelector('.pcs-pet button').click();await wait();
+   check(getComputedStyle(pet).animationName==='pcs-pet-hop','Activating the companion must trigger a reaction');
+   PulseCordStudio.open('voice');await wait();
    check(document.querySelector('.pcs-content').textContent.includes('Camille (exemple)'),'Voice members must render');
    const mini=[...document.querySelectorAll('button')].find(button=>button.textContent.includes('Ouvrir la mini-fenêtre'));mini.click();await wait();
    check(__studioTest.calls.some(call=>call.type==='alwaysOnTop'&&call.value),'Mini voice must request always-on-top');

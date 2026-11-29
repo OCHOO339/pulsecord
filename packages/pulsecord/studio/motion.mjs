@@ -2,6 +2,17 @@
 // Scoped to Studio. These rules can also be applied to the running client via QuickCSS.
 export const studioMotionCss = `
 .pcs-root .pcs-launcher{display:none!important}
+.pcs-root .pcs-pet img{transform-origin:50% 88%}
+.pcs-root:not([data-paused=true]) .pcs-pet img{animation:pcs-pet-breathe 2800ms ease-in-out infinite!important}
+.pcs-root[data-motion=true]:not([data-paused=true]) .pcs-pet img{animation:pcs-pet-alive 3200ms ease-in-out infinite!important}
+.pcs-root:not([data-paused=true]) .pcs-pet:hover img,.pcs-root:not([data-paused=true]) .pcs-pet:focus-within img{animation:pcs-pet-greet 650ms ease-out both!important}
+.pcs-root:not([data-paused=true]) .pcs-pet[data-reacting=true] img{animation:pcs-pet-hop 650ms ease-out 2!important}
+.pcs-root[data-paused=true] .pcs-pet img{animation-play-state:paused!important}
+@keyframes pcs-pet-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.018,1.028)}}
+@keyframes pcs-pet-alive{0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}50%{transform:translateY(-5px) rotate(2deg) scale(1.035)}}
+@keyframes pcs-pet-greet{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-7deg) scale(1.06)}60%{transform:rotate(6deg) scale(1.06)}}
+@keyframes pcs-pet-hop{0%,100%{transform:translateY(0) scale(1)}22%{transform:translateY(1px) scale(1.08,.93)}48%{transform:translateY(-11px) rotate(-4deg) scale(.97,1.05)}75%{transform:translateY(0) scale(1.04,.97)}}
+@media(prefers-reduced-motion:reduce){.pcs-root:not([data-motion=true]):not([data-paused=true]) .pcs-pet:hover img,.pcs-root:not([data-motion=true]):not([data-paused=true]) .pcs-pet:focus-within img,.pcs-root:not([data-motion=true]):not([data-paused=true]) .pcs-pet[data-reacting=true] img{animation:pcs-pet-breathe 2800ms ease-in-out infinite!important}}
 .pcs-root:not([data-paused=true]) .pcs-drawer{animation:pcs-drawer-fade 120ms ease-out both!important}
 .pcs-root:not([data-paused=true]) .pcs-content{animation:pcs-tab-fade 120ms ease-out both!important}
 .pcs-root[data-motion=true]:not([data-paused=true]) .pcs-drawer{transform-origin:100% 50%;animation:pcs-drawer-reveal 210ms cubic-bezier(.16,1,.3,1) both!important}
