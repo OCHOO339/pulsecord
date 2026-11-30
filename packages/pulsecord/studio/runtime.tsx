@@ -19,8 +19,8 @@ const tabs: { id: Tab; label: string; icon: IconName }[] = [
     { id: "messages", label: "Messages", icon: "message" }, { id: "music", label: "Musique", icon: "music" },
     { id: "profile", label: "Profil", icon: "card" }, { id: "pet", label: "Compagnon", icon: "pet" }
 ];
-interface View { open: boolean; tab: Tab; userId?: string; status: string; reaction: number; paused: boolean }
-let view: View = { open: false, tab: "voice", status: "", reaction: 0, paused: false };
+interface View { open: boolean; tab: Tab; userId?: string; status: string; reaction: number; paused: boolean; hidden: boolean }
+let view: View = { open: false, tab: "voice", status: "", reaction: 0, paused: false, hidden: false };
 const viewListeners = new Set<() => void>();
 const snapshot = () => view;
 const subscribeView = (listener: () => void) => { viewListeners.add(listener); return () => { viewListeners.delete(listener); }; };
@@ -68,8 +68,8 @@ function StudioApp() {
     const drawer = React.useRef<HTMLElement>(null);
     React.useEffect(() => { if (current.open) drawer.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }); }, [current.open]);
     const motion = !config.respectReducedMotion || !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return <div className="pcs-root" data-motion={motion} data-paused={current.paused}>
-        <Companion reaction={current.reaction} paused={current.paused} />
+    return <div className="pcs-root" data-motion={motion} data-paused={current.paused} data-hidden={current.hidden}>
+        <Companion reaction={current.reaction} paused={current.hidden} />
         {current.open && <aside ref={drawer} className="pcs-drawer" id="pulsecord-studio-drawer" aria-label="Studio PulseCord">
             <header className="pcs-drawer-header"><img src={brand.logo} alt="" /><h1 tabIndex={-1}>Studio PulseCord</h1><button className="pcs-icon-button" aria-label="Fermer le Studio" onClick={closeStudio}><Icon name="close" /></button></header>
             <Navigation tab={current.tab} /><main className="pcs-content" role="tabpanel" aria-label={tabs.find(tab => tab.id === current.tab)?.label} key={`${current.tab}:${current.userId ?? ""}`}><Content tab={current.tab} userId={current.userId} /></main>
@@ -79,7 +79,7 @@ function StudioApp() {
 }
 export function StudioSettings() {
     const current = React.useSyncExternalStore(subscribeView, snapshot);
-    return <div className="pcs-root pcs-inline-page" data-paused={current.paused}><style>{studioCss}</style><h1>Studio PulseCord</h1><Navigation tab={current.tab} /><div className="pcs-content"><Content tab={current.tab} userId={current.userId} /></div>{current.status && <p role="status">{current.status}</p>}</div>;
+    return <div className="pcs-root pcs-inline-page" data-paused={current.paused} data-hidden={current.hidden}><style>{studioCss}</style><h1>Studio PulseCord</h1><Navigation tab={current.tab} /><div className="pcs-content"><Content tab={current.tab} userId={current.userId} /></div>{current.status && <p role="status">{current.status}</p>}</div>;
 }
 function CardBadge({ userId }: { userId: string }) {
     const [visible, setVisible] = React.useState(false);
@@ -104,7 +104,7 @@ export async function startStudio(options: { open?: boolean; respectReducedMotio
         if (event.key === "Escape" && view.open && element?.contains(document.activeElement)) { event.preventDefault(); closeStudio(); return; }
         soundShortcut(event, status => updateView({ status, open: true, tab: "sounds" }));
     };
-    const visibility = () => updateView({ paused: document.hidden || !document.hasFocus() });
+    const visibility = () => updateView({ paused: document.hidden || !document.hasFocus(), hidden: document.hidden });
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const configChanged = () => { document.documentElement.toggleAttribute("data-pcs-voice", configSnapshot().voiceGlow); updateView({}); };
     const api: StudioPublic = { version: "1.0.0", open: openStudio, configure: updateConfig, react: reactPet, stop() {

@@ -1,5 +1,8 @@
 # PulseCord
 
+- Studio : diffusion des pistes et des sons vers un micro virtuel, sélection de la sortie audio et du micro Discord, restauration de l'entrée précédente à l'arrêt et arrêt en cas de déconnexion. Les sons Discord accessibles peuvent être lus par cette voie sans appeler le soundboard Nitro.
+- Compagnon : aperçu animé dans les paramètres et mouvement maintenu lorsque Discord est visible sans le focus ; pause lorsque la fenêtre est masquée.
+
 - Compagnon : respiration légère même en mouvements réduits, balancement au repos, salut au survol et rebond à l'activation. Les animations restent suspendues quand Discord est en arrière-plan.
 
 - Studio : suppression du bouton flottant, ouverture animée du panneau, transitions entre onglets et retours visuels sur les boutons. La mascotte, le raccourci clavier et l'entrée des paramètres restent disponibles ; les mouvements réduits utilisent un fondu léger.

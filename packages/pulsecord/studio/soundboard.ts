@@ -2,13 +2,15 @@
 import { ChannelStore, RestAPI, SoundboardStore } from "@webpack/common";
 import { voiceChannelId } from "./voice";
 import { configSnapshot } from "./storage";
+import { outputSnapshot } from "./voice-output";
+import { playVocalSound } from "./audio";
 export interface Sound { soundId: string; name: string; guildId: string; available: boolean }
 const fetched = new Map<string, Sound>();
 export function getSounds(): Sound[] {
     const values = SoundboardStore.getSounds();
     const unique = new Map<string, Sound>([...values.values()].flat().map(sound => [sound.soundId, sound]));
     for (const sound of fetched.values()) if (!unique.has(sound.soundId)) unique.set(sound.soundId, sound);
-    return [...unique.values()].filter(sound => sound.available).slice(0, 500);
+    return [...unique.values()].filter(sound => sound.available || outputSnapshot().enabled).slice(0, 500);
 }
 export async function refreshSounds() {
     const channelId = voiceChannelId(), guildId = channelId ? ChannelStore.getChannel(channelId)?.guild_id : undefined;
@@ -26,7 +28,9 @@ export async function playDiscordSound(soundId: string) {
     const channelId = voiceChannelId(), channel = channelId ? ChannelStore.getChannel(channelId) : undefined;
     const sound = SoundboardStore.getSoundById(soundId) ?? fetched.get(soundId);
     if (!channelId || !channel?.guild_id) throw Error("Rejoins un salon vocal de serveur pour utiliser le soundboard Discord.");
-    if (!sound?.available) throw Error("Ce son n'est pas disponible dans Discord.");
+    if (!sound) throw Error("Ce son n'est pas disponible dans Discord.");
+    if (outputSnapshot().enabled) { await playVocalSound(sound.soundId); return; }
+    if (!sound.available) throw Error("Ce son n'est pas disponible dans Discord.");
     busy = true; lastPlayed = Date.now();
     try {
         await RestAPI.post({ url: `/channels/${channelId}/send-soundboard-sound`, body: { sound_id: sound.soundId, ...(sound.guildId && sound.guildId !== channel.guild_id ? { source_guild_id: sound.guildId } : {}) } });

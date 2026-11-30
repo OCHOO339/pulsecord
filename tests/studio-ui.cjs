@@ -24,6 +24,14 @@ app.whenReady().then(async()=>{
   };
   const result=await win.webContents.executeJavaScript(`(async()=>{
    Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>true});
+   let sinks=[{kind:'audiooutput',deviceId:'virtual-output',label:'Voicemeeter Input'}];
+   const sinkIds=new WeakMap();
+   Object.defineProperty(navigator.mediaDevices,'enumerateDevices',{configurable:true,value:async()=>sinks});
+   Object.defineProperty(HTMLMediaElement.prototype,'sinkId',{configurable:true,get(){return sinkIds.get(this)||'';}});
+   HTMLMediaElement.prototype.setSinkId=async function(id){sinkIds.set(this,id);__studioTest.calls.push({type:'sink',id,src:this.src});};
+   const nativePlay=HTMLMediaElement.prototype.play;
+   HTMLMediaElement.prototype.play=function(){if(this.src.startsWith('https://cdn.discordapp.com/soundboard-sounds/')){__studioTest.calls.push({type:'vocal-sound',src:this.src});return Promise.resolve();}return nativePlay.call(this);};
+   __studioTest.disconnectAudio=()=>{sinks=[];navigator.mediaDevices.dispatchEvent(new Event('devicechange'));};
    const {startStudio}=__PulseCordStudioModule;await startStudio({open:true,respectReducedMotion:false});
    const wait=()=>new Promise(resolve=>setTimeout(resolve,260));await wait();
    const check=(value,message)=>{if(!value)throw Error(message);};
@@ -37,7 +45,8 @@ app.whenReady().then(async()=>{
    root.setAttribute('data-motion','false');check(getComputedStyle(panel).animationName==='pcs-drawer-fade','Reduced motion must keep a gentle fade');
    check(getComputedStyle(pet).animationName==='pcs-pet-breathe','Reduced motion must keep gentle companion breathing');
    root.setAttribute('data-motion','true');root.setAttribute('data-paused','true');check(getComputedStyle(panel).animationName==='none','Background panels must not animate');root.setAttribute('data-paused','false');
-   root.setAttribute('data-paused','true');check(getComputedStyle(pet).animationPlayState==='paused','Companion must pause in the background');root.setAttribute('data-paused','false');
+   root.setAttribute('data-paused','true');check(getComputedStyle(pet).animationPlayState==='running','Visible companion must keep moving without focus');
+   root.setAttribute('data-hidden','true');check(getComputedStyle(pet).animationPlayState==='paused','Companion must pause when hidden');root.setAttribute('data-hidden','false');root.setAttribute('data-paused','false');
    document.querySelector('.pcs-pet button').click();await wait();
    check(getComputedStyle(pet).animationName.includes('pcs-pet-hop'),'Activating the companion must trigger a reaction');
    check(getComputedStyle(pet).animationIterationCount.includes('infinite'),'Companion must resume breathing after its reaction');
@@ -70,12 +79,26 @@ app.whenReady().then(async()=>{
    const lyrics=document.querySelector('input[accept=".lrc,text/plain"]'),lyricsTransfer=new DataTransfer();lyricsTransfer.items.add(new File(['[00:00.00]Paroles de démonstration\\n[00:01.00]Deuxième ligne'],'demo.lrc',{type:'text/plain'}));lyrics.files=lyricsTransfer.files;lyrics.dispatchEvent(new Event('change',{bubbles:true}));await until(()=>!!document.querySelector('.pcs-lyrics'));
    check(document.querySelector('.pcs-lyrics').textContent.includes('Paroles de démonstration'),'LRC lyrics must render');
    const coverInput=document.querySelector('input[accept="image/png,image/jpeg,image/webp"]'),coverData=document.querySelector('.pcs-player-cover').src.split(',')[1],coverTransfer=new DataTransfer();coverTransfer.items.add(new File([Uint8Array.from(atob(coverData),c=>c.charCodeAt(0))],'cover.png',{type:'image/png'}));coverInput.files=coverTransfer.files;coverInput.dispatchEvent(new Event('change',{bubbles:true}));await until(()=>document.querySelector('.pcs-player-cover').src.startsWith('blob:'));
+   const clickText=text=>[...document.querySelectorAll('button')].find(button=>button.textContent===text).click();
+   clickText('Détecter les périphériques');await wait();clickText('Activer la diffusion vocale');await wait();
+   check(__studioFixture['@webpack/common'].MediaEngineStore.getInputDeviceId()==='virtual-microphone','Voice output must select the virtual Discord microphone');
+   document.querySelector('button[aria-label="Lecture"]').click();await wait();document.querySelector('button[aria-label="Pause"]')?.click();
+   check(__studioTest.calls.some(call=>call.type==='sink'&&call.id==='virtual-output'&&call.src.startsWith('blob:')),'Music must route to the chosen output before playback');
+   PulseCordStudio.open('sounds');await wait();
+   const sentBefore=__studioTest.calls.filter(call=>call.url?.endsWith('send-soundboard-sound')).length;
+   document.querySelector('button[aria-label="Jouer Son de démonstration"]').click();await wait();
+   check(__studioTest.calls.some(call=>call.type==='vocal-sound'),'Vocal soundboard must play through the virtual output');
+   check(__studioTest.calls.filter(call=>call.url?.endsWith('send-soundboard-sound')).length===sentBefore,'Vocal soundboard must not call the Nitro soundboard endpoint');
+   __studioTest.disconnectAudio();await wait();
+   check(__studioFixture['@webpack/common'].MediaEngineStore.getInputDeviceId()==='physical-microphone','Disconnecting the virtual output must restore the original microphone');
+   check(document.querySelector('[aria-label="Diffusion dans le micro"]').textContent.includes('déconnecté'),'Disconnected audio must be reported');
+   PulseCordStudio.open('music');await wait();
    let focused=true;Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>focused});const native=Element.prototype.animate;let animations=0;Element.prototype.animate=function(...args){if(this.id.startsWith('chat-messages-'))animations++;return native.apply(this,args);};
    const append=id=>{const node=document.createElement('p');node.id='chat-messages-223456789012345678-'+id;node.textContent='Message de test';document.querySelector('#fixture-chat').append(node);};
    append('323456789012345678');await wait();check(animations===0,'History must not animate');
    const emit=id=>__studioTest.emit('MESSAGE_CREATE',{channelId:'223456789012345678',message:{id,author:{id:'669936721730863105'}}});emit('523456789012345678');append('523456789012345678');await wait();check(animations===1,'New messages must animate');
    focused=false;emit('623456789012345678');append('623456789012345678');await wait();check(animations===1,'Background messages must not animate');Element.prototype.animate=native;delete document.hasFocus;
-   return{localMusic:true,cover:true,lyrics:true,newMessagesOnly:true,backgroundPause:true};
+   return{localMusic:true,cover:true,lyrics:true,newMessagesOnly:true,backgroundPause:true,voiceOutput:true,vocalSoundboard:true,deviceDisconnect:true};
   })()`);
   await fs.writeFile('dist/qa/studio-music-loaded.png',await capture());
   const extra=await win.webContents.executeJavaScript(`(async()=>{

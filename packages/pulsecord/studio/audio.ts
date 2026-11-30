@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { Lyric, parseLrc } from "./model";
 import { configSnapshot, readLocal, writeLocal } from "./storage";
+import { routeAudio, releaseAudio, stopVoiceOutput } from "./voice-output";
 export interface LocalAudio { id: string; name: string; artist: string; size: number; cover?: Blob; lyrics?: Lyric[] }
 export interface AudioState { tracks: LocalAudio[]; sounds: LocalAudio[]; current: string; playing: boolean; position: number; duration: number; error: string }
 let state: AudioState = { tracks: [], sounds: [], current: "", playing: false, position: 0, duration: 0, error: "" };
@@ -53,18 +54,25 @@ export async function playTrack(id: string) {
     const audio = getPlayer(); audio.pause(); if (currentUrl) URL.revokeObjectURL(currentUrl);
     currentUrl = URL.createObjectURL(blob); audio.src = currentUrl; audio.volume = configSnapshot().volume;
     change({ current: id, position: 0, duration: 0, error: "" });
-    try { await audio.play(); } catch { change({ error: "Clique sur Lecture pour autoriser la lecture audio." }); }
+    try { await routeAudio(audio); await audio.play(); } catch (error) { change({ error: String((error as Error).message || "Clique sur Lecture pour autoriser la lecture audio.") }); }
 }
-export async function togglePlayback() { if (!state.current) { if (state.tracks[0]) await playTrack(state.tracks[0].id); return; } const audio = getPlayer(); if (audio.paused) await audio.play(); else audio.pause(); }
+export async function togglePlayback() { if (!state.current) { if (state.tracks[0]) await playTrack(state.tracks[0].id); return; } const audio = getPlayer(); if (audio.paused) { await routeAudio(audio); await audio.play(); } else audio.pause(); }
 export async function nextTrack(direction: number) { const list = state.tracks; if (!list.length) return; const index = Math.max(0, list.findIndex(track => track.id === state.current)); await playTrack(list[(index + direction + list.length) % list.length].id); }
 export function seek(seconds: number) { if (player && Number.isFinite(seconds)) { player.currentTime = Math.max(0, Math.min(state.duration, seconds)); change({ position: player.currentTime }); } }
 export function setVolume(volume: number) { if (player) player.volume = volume; if (preview) preview.volume = volume; }
-export function stopPreview() { if (preview) { preview.pause(); preview.onended = preview.onerror = null; preview.removeAttribute("src"); preview.load(); preview = undefined; } if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = ""; }
+export function stopPreview() { if (preview) { preview.pause(); releaseAudio(preview); preview.onended = preview.onerror = null; preview.removeAttribute("src"); preview.load(); preview = undefined; } if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = ""; }
 export async function previewSound(id: string) {
     const token = lifecycle, blob = await readLocal<Blob>(`audio:${id}`); if (token !== lifecycle) return;
     if (!(blob instanceof Blob)) throw Error("Le son local est introuvable.");
     stopPreview(); previewUrl = URL.createObjectURL(blob); preview = new Audio(previewUrl); preview.volume = configSnapshot().volume;
-    preview.onended = stopPreview; preview.onerror = stopPreview; await preview.play();
+    const audio = preview; audio.onended = stopPreview; audio.onerror = stopPreview;
+    try { await routeAudio(audio); if (preview === audio) await audio.play(); else releaseAudio(audio); } catch (error) { if (preview === audio) stopPreview(); else releaseAudio(audio); throw error; }
+}
+export async function playVocalSound(soundId: string) {
+    if (!/^[1-9]\d{0,19}$/.test(soundId)) throw Error("Identifiant de son invalide.");
+    stopPreview(); preview = new Audio(`https://cdn.discordapp.com/soundboard-sounds/${soundId}`);
+    const audio = preview; audio.volume = configSnapshot().volume; audio.onended = stopPreview; audio.onerror = stopPreview;
+    try { await routeAudio(audio); if (preview === audio) await audio.play(); else releaseAudio(audio); } catch (error) { if (preview === audio) stopPreview(); else releaseAudio(audio); throw error; }
 }
 export function removeAudio(id: string) {
     return serialize(async () => {
@@ -90,6 +98,7 @@ export function setLyrics(id: string, text: string) {
     });
 }
 export function stopAudio() {
+    stopVoiceOutput(); if (player) releaseAudio(player);
     lifecycle++; if (player) { player.pause(); player.onplay = player.onpause = player.ontimeupdate = player.onloadedmetadata = player.onerror = player.onended = null; player.removeAttribute("src"); player.load(); player = undefined; }
     if (currentUrl) URL.revokeObjectURL(currentUrl); currentUrl = ""; stopPreview(); change({ playing: false, current: "", position: 0, duration: 0 });
 }

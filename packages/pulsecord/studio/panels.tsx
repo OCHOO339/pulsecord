@@ -9,8 +9,22 @@ import { getProfile, publishProfile } from "./profiles";
 import { getSounds, playDiscordSound, refreshSounds, Sound } from "./soundboard";
 import { configSnapshot, subscribeConfig, updateConfig } from "./storage";
 import { openMiniVoice, VoiceList } from "./voice";
+import { voiceDevices, startVoiceOutput, stopVoiceOutput, outputSnapshot, subscribeOutput, OutputDevice } from "./voice-output";
 export type Run = (task: () => void | Promise<unknown>, success?: string) => void;
 export const useConfig = () => React.useSyncExternalStore(subscribeConfig, configSnapshot);
+function VoiceOutputPanel({ run }: { run: Run }) {
+    const output = React.useSyncExternalStore(subscribeOutput, outputSnapshot);
+    const [devices, setDevices] = React.useState<{ outputs: OutputDevice[]; inputs: OutputDevice[] }>();
+    const [sink, setSink] = React.useState(""), [input, setInput] = React.useState("");
+    return <section aria-label="Diffusion dans le micro"><h3>Diffuser en vocal</h3>
+        <p className="pcs-muted">Envoie la musique et les sons vers un câble virtuel. Avec Voicemeeter : sortie « Voicemeeter Input », micro Discord « Voicemeeter Out B1 ». Active B1 sur la piste virtuelle et sur ton vrai micro dans Voicemeeter pour transmettre les deux.</p>
+        <button onClick={() => run(async () => { const next = await voiceDevices(); setDevices(next); setSink(next.outputs.find(device => /Voicemeeter Input|CABLE Input|BlackHole/i.test(device.name))?.id ?? ""); setInput(next.inputs.find(device => /Voicemeeter (Out B1|Output)|CABLE Output|BlackHole/i.test(device.name))?.id ?? ""); })}>Détecter les périphériques</button>
+        {devices && <><label><span>Sortie vers le câble virtuel</span><select aria-label="Sortie de diffusion" disabled={output.enabled} value={sink} onChange={event => setSink(event.target.value)}><option value="">Choisir une sortie</option>{devices.outputs.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}</select></label>
+            <label><span>Entrée micro utilisée par Discord</span><select aria-label="Micro de diffusion" disabled={output.enabled} value={input} onChange={event => setInput(event.target.value)}><option value="">Choisir une entrée</option>{devices.inputs.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}</select></label></>}
+        <button className={output.enabled ? "" : "pcs-primary"} disabled={!output.enabled && (!sink || !input)} onClick={() => run(async () => { if (output.enabled) stopVoiceOutput(); else await startVoiceOutput(sink, input); })}>{output.enabled ? "Arrêter la diffusion vocale" : "Activer la diffusion vocale"}</button>
+        <p role="status" className="pcs-section-note">{output.error || (output.enabled ? "Diffusion vocale active. Lance la lecture pour envoyer l'audio. Arrêter restaure ton ancien micro." : "Écoute locale. La diffusion reste désactivée à chaque lancement.")}</p>
+    </section>;
+}
 function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (value: boolean) => void; children: React.ReactNode }) { return <label className="pcs-toggle"><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />{children}</label>; }
 function FileInput({ title, accept, multiple = false, onFiles }: { title: string; accept: string; multiple?: boolean; onFiles: (files: File[]) => void }) { return <label className="pcs-label-file"><span>{title}</span><input type="file" accept={accept} multiple={multiple} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) onFiles(files); }} /></label>; }
 function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }) {
@@ -25,6 +39,7 @@ export function VoicePanel({ run }: { run: Run }) {
         <div className="pcs-divider" /><VoiceList editable /><p className="pcs-muted">Choisis une couleur par personne. La mini-fenêtre reprend ces couleurs.</p></>;
 }
 export function SoundsPanel({ run }: { run: Run }) {
+    const output = React.useSyncExternalStore(subscribeOutput, outputSnapshot);
     const config = useConfig(), library = React.useSyncExternalStore(subscribeAudio, audioSnapshot);
     const nativeSounds = useStateFromStores([SoundboardStore], getSounds);
     const [loaded, setLoaded] = React.useState<Sound[]>([]), [filter, setFilter] = React.useState(""), [busy, setBusy] = React.useState(false);
@@ -33,12 +48,12 @@ export function SoundsPanel({ run }: { run: Run }) {
         const ai = config.favorites.indexOf(a.soundId), bi = config.favorites.indexOf(b.soundId);
         return (ai < 0 ? 100 : ai) - (bi < 0 ? 100 : bi) || a.name.localeCompare(b.name);
     });
-    return <><h2>Soundboard</h2><p className="pcs-muted">Les sons Discord sont joués dans ton salon vocal, selon tes permissions.</p>
+    return <><h2>Soundboard</h2><p className="pcs-muted">{output.enabled ? "Les sons passent par ton micro virtuel, sans utiliser le soundboard Nitro." : "Les sons Discord sont joués dans ton salon vocal, selon tes permissions."}</p><VoiceOutputPanel run={run} />
         <button disabled={busy} onClick={() => run(async () => { setBusy(true); try { setLoaded(await refreshSounds()); } finally { setBusy(false); } })}>{busy ? "Chargement…" : "Charger les sons Discord"}</button>
         <input className="pcs-filter" aria-label="Rechercher un son" placeholder="Rechercher un son" value={filter} onChange={event => setFilter(event.target.value)} />
         {!sounds.length && <p className="pcs-section-note">Charge les sons Discord, ou rejoins un serveur pour retrouver ses sons.</p>}
         <ul className="pcs-sounds">{sounds.slice(0, 80).map(sound => { const favorite = config.favorites.indexOf(sound.soundId); return <li key={sound.soundId}><button className="pcs-icon-button" aria-label={`Jouer ${sound.name}`} onClick={() => run(() => playDiscordSound(sound.soundId))}><Icon name="play" size={16} /></button><span title={sound.name}>{sound.name}</span>{favorite >= 0 && favorite < 8 && <kbd>{favorite + 1}</kbd>}<button className="pcs-icon-button" aria-label={`${favorite >= 0 ? "Retirer" : "Ajouter"} ${sound.name} des favoris`} aria-pressed={favorite >= 0} onClick={() => run(async () => { if (favorite < 0 && config.favorites.length >= 16) throw Error("Tu peux conserver 16 favoris maximum."); await updateConfig({ favorites: favorite < 0 ? [...config.favorites, sound.soundId] : config.favorites.filter(id => id !== sound.soundId) }); })}><Icon name="star" size={16} /></button></li>; })}</ul>
-        <p className="pcs-muted">Dans Discord : Ctrl + Alt + Maj + 1 à 8 joue les huit premiers favoris.</p><div className="pcs-divider" /><h3>Sons locaux</h3><p className="pcs-muted">Écoute personnelle sur cet appareil. Ces fichiers ne sont pas envoyés au micro ni au serveur.</p>
+        <p className="pcs-muted">Dans Discord : Ctrl + Alt + Maj + 1 à 8 joue les huit premiers favoris.</p><div className="pcs-divider" /><h3>Sons locaux</h3><p className="pcs-muted">{output.enabled ? "Ces sons sont diffusés vers le micro virtuel sélectionné." : "Écoute locale. Active la diffusion vocale ci-dessus pour les envoyer au micro."}</p>
         <FileInput title="Ajouter des sons locaux" accept="audio/*" multiple onFiles={files => run(() => importAudio(files, "sounds"))} />
         <ul className="pcs-sounds">{library.sounds.map(sound => <li key={sound.id}><button className="pcs-icon-button" aria-label={`Écouter ${sound.name}`} onClick={() => run(() => previewSound(sound.id))}><Icon name="play" size={16} /></button><span>{sound.name}</span><RemoveButton name={sound.name} onRemove={() => run(() => removeAudio(sound.id))} /></li>)}</ul>
     </>;
@@ -64,7 +79,7 @@ export function MusicPanel({ run }: { run: Run }) {
     const currentLyric = track?.lyrics?.findLastIndex(line => line.time <= audio.position) ?? -1;
     const lyricRef = React.useRef<HTMLDivElement>(null);
     React.useEffect(() => { lyricRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest", behavior: "auto" }); }, [currentLyric]);
-    return <><h2>Musique</h2><p className="pcs-muted">Ta bibliothèque locale, avec pochettes et paroles synchronisées.</p>
+    return <><h2>Musique</h2><p className="pcs-muted">Ta bibliothèque locale, avec pochettes et paroles synchronisées.</p><VoiceOutputPanel run={run} />
         {audio.tracks.length ? <><img className="pcs-player-cover" src={cover || brand.logo} alt={track ? `Pochette de ${track.name}` : "PulseCord"} /><div className="pcs-player-title"><h3>{track?.name ?? "Choisis une piste"}</h3><small>{track?.artist ?? `${audio.tracks.length} pistes disponibles`}</small></div>
             <div className="pcs-transport"><button aria-label="Piste précédente" onClick={() => run(() => nextTrack(-1))}><Icon name="previous" /></button><button className="pcs-primary" aria-label={audio.playing ? "Pause" : "Lecture"} onClick={() => run(togglePlayback)}><Icon name={audio.playing ? "pause" : "play"} /></button><button aria-label="Piste suivante" onClick={() => run(() => nextTrack(1))}><Icon name="next" /></button></div>
             <input className="pcs-progress" type="range" aria-label="Position de lecture" min={0} max={audio.duration || 1} step={0.1} value={Math.min(audio.position, audio.duration || 1)} disabled={!audio.current} onChange={event => seek(Number(event.target.value))} /><div className="pcs-time"><span>{formatTime(audio.position)}</span><span>{formatTime(audio.duration)}</span></div>
@@ -100,6 +115,6 @@ export function ProfilePanel({ run, userId }: { run: Run; userId?: string }) {
 }
 export function CompanionPanel({ run, react }: { run: Run; react: () => void }) {
     const config = useConfig();
-    return <><h2>Ton compagnon</h2><img src={companionImage || brand.logo} width={150} height={150} alt="Petit renard doré PulseCord" style={{ display: "block", margin: "10px auto", objectFit: "contain" }} /><p className="pcs-muted">Il se promène doucement près de son emplacement et réagit aux messages de la conversation ouverte ou qui te mentionnent.</p>
+    return <><h2>Ton compagnon</h2><div className="pcs-pet-preview"><button aria-label="Animer le compagnon" onClick={react}><img src={companionImage || brand.logo} width={150} height={150} alt="Petit renard doré PulseCord" /></button></div><p className="pcs-muted">Il respire au repos et réagit aux messages de la conversation ouverte ou qui te mentionnent. L'aperçu est lui aussi animé.</p>
         <Toggle checked={config.pet} onChange={value => run(() => updateConfig({ pet: value }))}>Afficher le compagnon</Toggle><p>Fais-le glisser pour le déplacer. Un clic ouvre le Studio.</p><button onClick={react}>Tester sa réaction</button><button onClick={() => run(() => updateConfig({ petPosition: { right: 22, bottom: 76 } }))}>Réinitialiser sa position</button><p className="pcs-section-note">Le compagnon réagit localement : aucun message n'est enregistré ni envoyé au registre.</p></>;
 }
