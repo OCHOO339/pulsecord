@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 export interface ProfileCard { title: string; bio: string; color: string; banner: string; animated: boolean }
 export interface StudioConfig {
-    messageEffects: boolean; reactionEffects: boolean; voiceGlow: boolean; pet: boolean;
+    messageEffects: boolean; reactionEffects: boolean; voiceGlow: boolean; pet: boolean; petAnimation: boolean;
     respectReducedMotion: boolean; effect: "slide" | "fade" | "spring"; duration: number;
     volume: number; favorites: string[]; speakerColors: Record<string, string>;
     petPosition: { right: number; bottom: number }; profile: ProfileCard;
 }
 export const defaults: StudioConfig = {
-    messageEffects: true, reactionEffects: true, voiceGlow: true, pet: true, respectReducedMotion: true,
+    messageEffects: true, reactionEffects: true, voiceGlow: true, pet: true, petAnimation: true, respectReducedMotion: true,
     effect: "slide", duration: 180, volume: 0.55, favorites: [], speakerColors: {},
     petPosition: { right: 22, bottom: 76 },
     profile: { title: "", bio: "", color: "#f8c332", banner: "", animated: true }
@@ -22,7 +22,7 @@ export function cleanProfile(value: Partial<ProfileCard>): ProfileCard {
 }
 export function cleanConfig(raw: Partial<StudioConfig> = {}): StudioConfig {
     const result = { ...defaults, profile: { ...defaults.profile }, speakerColors: {}, favorites: [] } as StudioConfig;
-    for (const key of ["messageEffects", "reactionEffects", "voiceGlow", "pet", "respectReducedMotion"] as const) if (typeof raw[key] === "boolean") result[key] = raw[key]!;
+    for (const key of ["messageEffects", "reactionEffects", "voiceGlow", "pet", "petAnimation", "respectReducedMotion"] as const) if (typeof raw[key] === "boolean") result[key] = raw[key]!;
     if (["slide", "fade", "spring"].includes(raw.effect!)) result.effect = raw.effect!;
     if (Number.isFinite(raw.duration)) result.duration = Math.min(350, Math.max(100, raw.duration!));
     if (Number.isFinite(raw.volume)) result.volume = Math.min(1, Math.max(0, raw.volume!));

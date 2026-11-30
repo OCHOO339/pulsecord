@@ -1,5 +1,8 @@
 # PulseCord
 
+- Compagnon : animation pilotée directement avec mouvement mesuré en test, rebond commun à la mascotte et à l'aperçu, interrupteur d'animation et pause lorsque Discord est masqué.
+- Diffusion vocale : affichage des périphériques réellement connectés, conservation de leur sélection entre les onglets et arrêt de la diffusion si le micro Discord a été changé.
+
 - Studio : diffusion des pistes et des sons vers un micro virtuel, sélection de la sortie audio et du micro Discord, restauration de l'entrée précédente à l'arrêt et arrêt en cas de déconnexion. Les sons Discord accessibles peuvent être lus par cette voie sans appeler le soundboard Nitro.
 - Compagnon : aperçu animé dans les paramètres et mouvement maintenu lorsque Discord est visible sans le focus ; pause lorsque la fenêtre est masquée.
 

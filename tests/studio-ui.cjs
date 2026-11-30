@@ -11,7 +11,7 @@ app.whenReady().then(async()=>{
   for(const name of (await fs.readdir('assets/fonts')).filter(name=>name.endsWith('.woff2')))font=font.replaceAll(`url(${name})`,`url(data:font/woff2;base64,${(await fs.readFile(path.join('assets/fonts',name))).toString('base64')})`);
   const html=`<!doctype html><html><head><meta charset="utf-8"><style>${font}:root{--font-primary:Cause}body{margin:0;background:#16161c;color:#f4f2eb;font:16px Cause,system-ui}#fixture-chat{max-width:650px;margin:70px 100px}#fixture-chat p{background:#23232a;padding:16px;border-radius:9px;margin-top:25px}#fixture-chat h1{font-size:26px}#fixture-chat h2{font-size:17px;color:#b5b2a9}</style></head><body><main id="fixture-chat" data-list-id="chat-messages"><h1>Conversation de démonstration</h1><h2>Le Studio reste à côté du chat</h2><p id="chat-messages-223456789012345678-423456789012345678">Message de démonstration.</p></main></body></html>`;
   await fs.writeFile('dist/qa/studio-fixture.html',html);
-  const win=new BrowserWindow({show:false,width:1280,height:850,webPreferences:{partition:'studio-qa-'+process.pid,sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,autoplayPolicy:'no-user-gesture-required'}});
+  const win=new BrowserWindow({show:false,width:1280,height:850,webPreferences:{offscreen:true,partition:'studio-qa-'+process.pid,sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,autoplayPolicy:'no-user-gesture-required'}});
   await win.loadFile(path.resolve('dist/qa/studio-fixture.html'));
   await win.webContents.executeJavaScript('document.fonts.ready.then(()=>true)');
   await win.webContents.executeJavaScript(bridge.outputFiles[0].text);
@@ -24,6 +24,8 @@ app.whenReady().then(async()=>{
   };
   const result=await win.webContents.executeJavaScript(`(async()=>{
    Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>true});
+   let hidden=false;Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
+   __studioTest.setHidden=value=>{hidden=value;document.dispatchEvent(new Event('visibilitychange'));};
    let sinks=[{kind:'audiooutput',deviceId:'virtual-output',label:'Voicemeeter Input'}];
    const sinkIds=new WeakMap();
    Object.defineProperty(navigator.mediaDevices,'enumerateDevices',{configurable:true,value:async()=>sinks});
@@ -39,28 +41,28 @@ app.whenReady().then(async()=>{
    check(!document.querySelector('.pcs-launcher'),'Floating Studio button must be removed');
    const root=document.querySelector('.pcs-root'),panel=document.querySelector('.pcs-drawer');
    const pet=document.querySelector('.pcs-pet img');
-   check(getComputedStyle(pet).animationName==='pcs-pet-alive','Companion must animate at rest');
+   let idle=pet.getAnimations().find(animation=>animation.effect.getComputedTiming().iterations===Infinity);
+   check(idle,'Companion must own a running animation');idle.pause();await idle.ready;idle.currentTime=0;await wait();
+   const firstTransform=getComputedStyle(pet).transform;idle.currentTime=1200;await wait();
+   check(getComputedStyle(pet).transform!==firstTransform,'Companion must visibly transform across its animation, not just declare an animation name');idle.play();
    check(getComputedStyle(panel).animationName==='pcs-drawer-reveal','Panel opening must animate');
    check(getComputedStyle(document.querySelector('.pcs-content')).animationName==='pcs-tab-reveal','Tab content must animate');
    root.setAttribute('data-motion','false');check(getComputedStyle(panel).animationName==='pcs-drawer-fade','Reduced motion must keep a gentle fade');
-   check(getComputedStyle(pet).animationName==='pcs-pet-breathe','Reduced motion must keep gentle companion breathing');
+   await PulseCordStudio.configure({petAnimation:false});await wait();check(pet.getAnimations().length===0,'Animation toggle must stop the companion');
+   await PulseCordStudio.configure({petAnimation:true});await wait();idle=pet.getAnimations().find(animation=>animation.effect.getComputedTiming().iterations===Infinity);check(idle,'Animation toggle must restart the companion');
    root.setAttribute('data-motion','true');root.setAttribute('data-paused','true');check(getComputedStyle(panel).animationName==='none','Background panels must not animate');root.setAttribute('data-paused','false');
-   root.setAttribute('data-paused','true');check(getComputedStyle(pet).animationPlayState==='running','Visible companion must keep moving without focus');
-   root.setAttribute('data-hidden','true');check(getComputedStyle(pet).animationPlayState==='paused','Companion must pause when hidden');root.setAttribute('data-hidden','false');root.setAttribute('data-paused','false');
+   root.setAttribute('data-paused','true');check(idle.playState==='running','Visible companion must keep moving without focus');
+   __studioTest.setHidden(true);await wait();check(idle.playState==='paused','Companion must pause when hidden');__studioTest.setHidden(false);await wait();check(idle.playState==='running','Companion must resume when visible');root.setAttribute('data-paused','false');
    document.querySelector('.pcs-pet button').click();await wait();
-   check(getComputedStyle(pet).animationName.includes('pcs-pet-hop'),'Activating the companion must trigger a reaction');
-   check(getComputedStyle(pet).animationIterationCount.includes('infinite'),'Companion must resume breathing after its reaction');
-   document.querySelector('.pcs-pet').setAttribute('data-reacting','false');
-   document.querySelector('.pcs-pet button').focus();
-   check(getComputedStyle(pet).animationIterationCount.includes('infinite'),'Keeping focus on the companion must not freeze its idle animation');
-   document.querySelector('.pcs-pet button').blur();
+   check(pet.getAnimations().some(animation=>animation.effect.getComputedTiming().iterations!==Infinity),'Activating the companion must trigger a reaction');
+   await new Promise(resolve=>setTimeout(resolve,700));check(idle.playState==='running','Companion must resume idle motion after its reaction');
    PulseCordStudio.open('voice');await wait();
    check(document.querySelector('.pcs-content').textContent.includes('Camille (exemple)'),'Voice members must render');
    const mini=[...document.querySelectorAll('button')].find(button=>button.textContent.includes('Ouvrir la mini-fenêtre'));mini.click();await wait();
    check(__studioTest.calls.some(call=>call.type==='alwaysOnTop'&&call.value),'Mini voice must request always-on-top');
    check(document.querySelector('#studio-mini-fixture')?.textContent.includes('Alex (exemple)'),'Mini voice must render participants');
    __studioFixture['@webpack/common'].PopoutActions.close();await wait();
-   window.__studioQa={wait,check};return{root:true,voice:true,mini:true,noFloatingButton:true,panelMotion:true,reducedMotion:true,pausedMotion:true};
+   window.__studioQa={wait,check,pet};return{root:true,voice:true,mini:true,noFloatingButton:true,panelMotion:true,reducedMotion:true,pausedMotion:true};
   })()`);
   await fs.writeFile('dist/qa/studio-voice.png',await capture());
   for(const tab of ['sounds','music','profile','pet']){
@@ -116,6 +118,7 @@ app.whenReady().then(async()=>{
    check(document.documentElement.scrollWidth<=innerWidth,'Desktop must not overflow');
    PulseCordStudio.stop();await wait();
    check(!document.querySelector('#pulsecord-studio-root')&&!document.querySelector('#pulsecord-studio-styles'),'Stop must remove Studio UI and styles');
+   check(__studioQa.pet.getAnimations().length===0,'Stopping Studio must cancel companion animations');
    check(__studioTest.listenerCount()===0&&__studioTest.badges.size===0,'Stop must remove listeners and badges');
    return{favorites:true,shortcut:true,sharedCard:true,noImplicitPublication:true,hotLoad:true,cleanup:true};
   })()`);

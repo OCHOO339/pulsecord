@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { FluxDispatcher, MediaEngineStore } from "@webpack/common";
 export interface OutputDevice { id: string; name: string }
-interface OutputState { enabled: boolean; outputId: string; inputId: string; error: string }
-let state: OutputState = { enabled: false, outputId: "", inputId: "", error: "" };
+interface OutputState { enabled: boolean; outputId: string; inputId: string; outputName: string; inputName: string; error: string }
+let state: OutputState = { enabled: false, outputId: "", inputId: "", outputName: "", inputName: "", error: "" };
 let previousInput = "", revision = 0;
 const listeners = new Set<() => void>();
 const elements = new Set<HTMLMediaElement>();
@@ -19,6 +19,7 @@ export async function routeAudio(audio: HTMLMediaElement) {
     const token = revision;
     if (state.enabled) {
         audio.pause();
+        if (MediaEngineStore.getInputDeviceId() !== state.inputId) { stopVoiceOutput(); throw Error("Le micro Discord a changé. Réactive la diffusion vocale pour reconnecter l'audio."); }
         await audio.setSinkId(state.outputId);
         if (token !== revision || !state.enabled) { await audio.setSinkId(""); throw Error("La diffusion vocale a été arrêtée."); }
     } else if (audio.sinkId) await audio.setSinkId("");
@@ -42,7 +43,7 @@ export async function startVoiceOutput(outputId: string, inputId: string) {
     if (token !== revision) throw Error("La configuration audio a changé. Réessaie.");
     stopVoiceOutput(); previousInput = MediaEngineStore.getInputDeviceId();
     FluxDispatcher.dispatch({ type: "AUDIO_SET_INPUT_DEVICE", id: inputId });
-    change({ enabled: true, outputId, inputId, error: "" });
+    change({ enabled: true, outputId, inputId, outputName: devices.outputs.find(device => device.id === outputId)!.name, inputName: devices.inputs.find(device => device.id === inputId)!.name, error: "" });
     navigator.mediaDevices.addEventListener("devicechange", deviceChanged);
 }
 async function deviceChanged() {

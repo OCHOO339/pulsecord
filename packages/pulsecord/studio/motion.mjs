@@ -36,4 +36,5 @@ html[data-pc-background] #app-mount .pcs-root:not([data-hidden=true]) img[alt="P
 @keyframes pcs-tab-fade{from{opacity:.7}to{opacity:1}}
 @keyframes pcs-tab-mark{from{transform:scaleX(.25);opacity:.5}to{transform:scaleX(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.pcs-root:not([data-motion=true]) .pcs-drawer{animation-name:pcs-drawer-fade!important}.pcs-root:not([data-motion=true]) .pcs-content{animation-name:pcs-tab-fade!important}.pcs-mini .pcs-voice .pcs-avatar{transition:none!important}}
+.pcs-root :is(.pcs-pet,.pcs-pet-preview) img.pcs-companion-art{animation:none!important}
 `;

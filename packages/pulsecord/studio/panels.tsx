@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { React, SoundboardStore, UserStore, useStateFromStores } from "@webpack/common";
 import { brand } from "../brand";
-import { companionImage } from "./assets";
+import { CompanionArt } from "./companion-art";
 import { audioSnapshot, importAudio, nextTrack, playTrack, previewSound, removeAudio, seek, setCover, setLyrics, setVolume, subscribeAudio, togglePlayback } from "./audio";
 import { Icon } from "./icons";
 import { cleanProfile, formatTime, ProfileCard } from "./model";
@@ -18,11 +18,11 @@ function VoiceOutputPanel({ run }: { run: Run }) {
     const [sink, setSink] = React.useState(""), [input, setInput] = React.useState("");
     return <section aria-label="Diffusion dans le micro"><h3>Diffuser en vocal</h3>
         <p className="pcs-muted">Envoie la musique et les sons vers un câble virtuel. Avec Voicemeeter : sortie « Voicemeeter Input », micro Discord « Voicemeeter Out B1 ». Active B1 sur la piste virtuelle et sur ton vrai micro dans Voicemeeter pour transmettre les deux.</p>
-        <button onClick={() => run(async () => { const next = await voiceDevices(); setDevices(next); setSink(next.outputs.find(device => /Voicemeeter Input|CABLE Input|BlackHole/i.test(device.name))?.id ?? ""); setInput(next.inputs.find(device => /Voicemeeter (Out B1|Output)|CABLE Output|BlackHole/i.test(device.name))?.id ?? ""); })}>Détecter les périphériques</button>
+        <button onClick={() => run(async () => { const next = await voiceDevices(); setDevices(next); setSink(output.enabled ? output.outputId : next.outputs.find(device => /Voicemeeter Input|CABLE Input|BlackHole/i.test(device.name))?.id ?? ""); setInput(output.enabled ? output.inputId : next.inputs.find(device => /Voicemeeter (Out B1|Output)|CABLE Output|BlackHole/i.test(device.name))?.id ?? ""); })}>Détecter les périphériques</button>
         {devices && <><label><span>Sortie vers le câble virtuel</span><select aria-label="Sortie de diffusion" disabled={output.enabled} value={sink} onChange={event => setSink(event.target.value)}><option value="">Choisir une sortie</option>{devices.outputs.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}</select></label>
             <label><span>Entrée micro utilisée par Discord</span><select aria-label="Micro de diffusion" disabled={output.enabled} value={input} onChange={event => setInput(event.target.value)}><option value="">Choisir une entrée</option>{devices.inputs.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}</select></label></>}
         <button className={output.enabled ? "" : "pcs-primary"} disabled={!output.enabled && (!sink || !input)} onClick={() => run(async () => { if (output.enabled) stopVoiceOutput(); else await startVoiceOutput(sink, input); })}>{output.enabled ? "Arrêter la diffusion vocale" : "Activer la diffusion vocale"}</button>
-        <p role="status" className="pcs-section-note">{output.error || (output.enabled ? "Diffusion vocale active. Lance la lecture pour envoyer l'audio. Arrêter restaure ton ancien micro." : "Écoute locale. La diffusion reste désactivée à chaque lancement.")}</p>
+        <p role="status" className="pcs-section-note">{output.error || (output.enabled ? `Sortie connectée : ${output.outputName} → ${output.inputName}. Le bus B1 de Voicemeeter doit être activé. Lance la lecture pour diffuser ; arrêter restaure ton ancien micro.` : "Écoute locale. La diffusion reste désactivée à chaque lancement.")}</p>
     </section>;
 }
 function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (value: boolean) => void; children: React.ReactNode }) { return <label className="pcs-toggle"><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />{children}</label>; }
@@ -115,6 +115,7 @@ export function ProfilePanel({ run, userId }: { run: Run; userId?: string }) {
 }
 export function CompanionPanel({ run, react }: { run: Run; react: () => void }) {
     const config = useConfig();
-    return <><h2>Ton compagnon</h2><div className="pcs-pet-preview"><button aria-label="Animer le compagnon" onClick={react}><img src={companionImage || brand.logo} width={150} height={150} alt="Petit renard doré PulseCord" /></button></div><p className="pcs-muted">Il respire au repos et réagit aux messages de la conversation ouverte ou qui te mentionnent. L'aperçu est lui aussi animé.</p>
+    return <><h2>Ton compagnon</h2><div className="pcs-pet-preview"><button aria-label="Animer le compagnon" onClick={react}><CompanionArt preview /></button></div><p className="pcs-muted">Il se balance au repos et réagit aux messages de la conversation ouverte ou qui te mentionnent. L'aperçu est lui aussi animé.</p>
+        <Toggle checked={config.petAnimation} onChange={value => run(() => updateConfig({ petAnimation: value }))}>Animer le compagnon</Toggle>
         <Toggle checked={config.pet} onChange={value => run(() => updateConfig({ pet: value }))}>Afficher le compagnon</Toggle><p>Fais-le glisser pour le déplacer. Un clic ouvre le Studio.</p><button onClick={react}>Tester sa réaction</button><button onClick={() => run(() => updateConfig({ petPosition: { right: 22, bottom: 76 } }))}>Réinitialiser sa position</button><p className="pcs-section-note">Le compagnon réagit localement : aucun message n'est enregistré ni envoyé au registre.</p></>;
 }

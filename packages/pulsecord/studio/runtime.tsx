@@ -2,7 +2,7 @@
 import { addProfileBadge, removeProfileBadge, ProfileBadge } from "@api/Badges";
 import { createRoot, FluxDispatcher, React, SelectedChannelStore, UserStore } from "@webpack/common";
 import { brand } from "../brand";
-import { companionImage } from "./assets";
+import { CompanionArt, companionReactionEvent } from "./companion-art";
 import { loadLibrary, stopAudio } from "./audio";
 import { animateReaction, noteIncomingMessage, startMessageEffects } from "./effects";
 import { Icon, IconName } from "./icons";
@@ -29,7 +29,7 @@ let oldFocus: HTMLElement | null = null;
 export function openStudio(tab: Tab = view.tab, userId?: string) { if (!view.open) oldFocus = document.activeElement as HTMLElement; updateView({ open: true, tab, userId }); }
 function closeStudio() { updateView({ open: false }); if (oldFocus?.isConnected) oldFocus.focus({ preventScroll: true }); oldFocus = null; }
 const run: Run = (task, success) => { void Promise.resolve().then(task).then(() => { if (success) updateView({ status: success }); }).catch(error => updateView({ status: String(error?.message ?? error) })); };
-function reactPet() { updateView({ reaction: view.reaction + 1 }); }
+function reactPet() { updateView({ reaction: view.reaction + 1 }); window.dispatchEvent(new Event(companionReactionEvent)); }
 let boundaryClass: React.ComponentType<{ children: React.ReactNode }> | undefined;
 function StudioBoundary(props: { children: React.ReactNode }) {
     // Renderer modules load before Discord initializes React. Defer class creation.
@@ -60,7 +60,7 @@ function Companion({ reaction, paused }: { reaction: number; paused: boolean }) 
         onPointerMove={event => { const start = drag.current; if (!start) return; const dx = event.clientX - start.x, dy = event.clientY - start.y; if (Math.abs(dx) + Math.abs(dy) > 5) start.moved = true; if (start.moved) setPosition({ right: Math.max(0, Math.min(innerWidth - 82, start.right - dx)), bottom: Math.max(0, Math.min(innerHeight - 88, start.bottom - dy)) }); }}
         onPointerUp={event => { const start = drag.current; if (!start) return; drag.current = undefined; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); if (start.moved) run(() => updateConfig({ petPosition: position })); else { reactPet(); openStudio("pet"); } }}
         onPointerCancel={() => { drag.current = undefined; }}>
-        <button aria-label="Compagnon PulseCord : ouvrir le Studio" title="Fais-moi glisser pour me déplacer" onClick={event => { if (event.detail === 0) { reactPet(); openStudio("pet"); } }}><img src={companionImage || brand.logo} alt="" draggable={false} /></button>{reacting && <span aria-hidden="true" />}
+        <button aria-label="Compagnon PulseCord : ouvrir le Studio" title="Fais-moi glisser pour me déplacer" onClick={event => { if (event.detail === 0) { reactPet(); openStudio("pet"); } }}><CompanionArt /></button>{reacting && <span aria-hidden="true" />}
     </div>;
 }
 function StudioApp() {
